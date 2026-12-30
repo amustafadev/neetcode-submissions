@@ -4,7 +4,7 @@
 - **Type:** Pattern
 - **Pattern:** Find the drop, then binary search the correct half
 
-![Diagram](diagram.svg)
+![Looking for 1. Every value in the right half is at most the last value, 2; every value in the left half is bigger. 1 is at most 2, so only the right half needs searching.](diagram.svg)
 
 ## Problem
 

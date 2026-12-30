@@ -4,7 +4,7 @@
 - **Type:** Pattern
 - **Pattern:** Binary search on the answer
 
-![Diagram](diagram.svg)
+![piles = [3, 6, 7, 11], h = 8, and the hours Koko needs at each speed. Speeds 1 to 3 need more than 8 hours. From 4 up, every speed fits, so the answer is the first one that does: 4.](diagram.svg)
 
 ## Problem
 

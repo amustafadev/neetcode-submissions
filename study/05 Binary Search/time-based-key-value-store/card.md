@@ -4,7 +4,7 @@
 - **Type:** Pattern
 - **Pattern:** Binary search for the last entry at or before a time
 
-![Diagram](diagram.svg)
+![One key's history: "bar" at time 1, "baz" at 4, "qux" at 7. Asked for time 5, the entries at or before it are "bar" and "baz", and the answer is the last of them: "baz".](diagram.svg)
 
 ## Problem
 

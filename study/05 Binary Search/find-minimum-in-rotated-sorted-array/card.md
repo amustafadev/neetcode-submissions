@@ -4,7 +4,7 @@
 - **Type:** Pattern
 - **Pattern:** Binary search for the drop in a rotated sorted array
 
-![Diagram](diagram.svg)
+![Two rising runs with one drop. nums[m] = 7 is bigger than nums[r] = 2, so the drop is to the right of m, and everything up to m is ruled out (grey). The minimum is where the drop lands.](diagram.svg)
 
 ## Problem
 

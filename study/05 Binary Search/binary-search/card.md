@@ -4,7 +4,7 @@
 - **Type:** Template (the base every other card in this section builds on)
 - **Pattern:** Binary search on a sorted array
 
-![Diagram](diagram.svg)
+![Looking for 9. The middle value is 7, which is smaller than 9, so the middle and everything left of it are ruled out (grey). Next step: l = m + 1.](diagram.svg)
 
 ## Problem
 

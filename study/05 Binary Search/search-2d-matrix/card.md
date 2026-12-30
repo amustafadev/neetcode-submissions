@@ -4,7 +4,7 @@
 - **Type:** Pattern
 - **Pattern:** Binary search on a sorted list stored in rows
 
-![Diagram](diagram.svg)
+![Read row by row, the matrix is one sorted list. Position k = 4 in that list is row 4 // 3 = 1, column 4 % 3 = 1: the value 9.](diagram.svg)
 
 ## Problem
 
