@@ -7,11 +7,11 @@
 
 class Solution:
 
-    # solution provided on Leetcode
+    # solution provided on NeetCode
     # most code efficient
     # recursively builds the tree in order so no need to store created nodes using a hashmap
     # rewatch video on provided solution to understand why it works
-    # interestingly, too inefficient to run on leetcode and it times out on huge test cases
+    # interestingly, too inefficient to run on NeetCode and it times out on huge test cases
     # self submitted to github
 
     def buildTree(self, preorder: List[int], inorder: List[int]) -> Optional[TreeNode]:
