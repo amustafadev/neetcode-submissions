@@ -105,6 +105,7 @@ figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
 .body p { margin: 0 0 10px; color: var(--ink2); }
 .code { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow-x: auto; }
 pre { margin: 0; padding: 14px 16px; font: 13px/1.7 "JetBrains Mono", ui-monospace, monospace; }
+.card * { font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "calt" 0 !important; }
 code { font: 500 .86em "JetBrains Mono", ui-monospace, monospace; background: var(--chip); padding: 1px 5px; border-radius: 5px; }
 pre code { background: none; padding: 0; font-size: inherit; }
 .traps ul { list-style: none; padding: 0; margin: 0; }

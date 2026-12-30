@@ -60,7 +60,7 @@
   const LAYERS = [['Pattern', 'target', 'The pattern and a picture of it'], ['Approach', 'bulb', 'The plan in words, and its cost'],
     ['Code', 'code', 'Your accepted solution'], ['Traps', 'alert', 'The bugs you hit, and why they happen']];
   let S = null; // { mode, queue, pos, done:Set, missed:Set, unlocked, tab, picked }
-  let q = '', libFilter = 'all', openRows = new Set(), readTab = 0;
+  let q = '', libFilter = 'all', openRows = new Set(), readTab = 0, readSub = null, peek = false;
 
   function todayOrder(list) {
     const rank = c => ({ again: 0, new: 1, known: 2 })[state(c)];
@@ -72,11 +72,11 @@
     else if (mode === 'problems') queue = todayOrder(problems);
     else if (mode === 'drills') queue = todayOrder(shuffled);
     else queue = [...todayOrder(problems), ...todayOrder(shuffled)];
-    S = { mode, queue, pos: 0, done: new Set(), missed: new Set(), unlocked: 0, tab: 0, picked: null };
+    S = { mode, queue, pos: 0, done: new Set(), missed: new Set(), unlocked: 0, tab: 0, picked: null, sub: null };
     go('#study');
   }
   const cur = () => S && S.queue[S.pos];
-  function resetCard() { S.unlocked = 0; S.tab = 0; S.picked = null; }
+  function resetCard() { S.unlocked = 0; S.tab = 0; S.picked = null; S.sub = null; peek = false; }
   function move(d) {
     const n = S.pos + d;
     if (n < 0 || n >= S.queue.length) return;
@@ -93,7 +93,7 @@
   function revealNext() {
     const c = cur();
     if (c.type === 'drill') { if (S.picked === null) { S.picked = -1; render(); } return; }
-    if (S.unlocked < LAYERS.length) { S.unlocked++; S.tab = S.unlocked - 1; render(); }
+    if (S.unlocked < LAYERS.length) { S.unlocked++; S.tab = S.unlocked - 1; peek = false; render(); }
   }
   function pick(i) { if (cur().type === 'drill' && S.picked === null) { S.picked = i; render(); } }
 
@@ -170,20 +170,32 @@
     if (isDrill) body = `<h1 class="title">Which problem is this, really?</h1><div class="prob"><p>${c.story}</p></div>`;
     else {
       const atts = c.attempts || [];
-      const lastNote = [...atts].reverse().find(a => a.notes.length);
+      const subsLocked = !read && S.unlocked < 3;
+      const tabNow = read ? readTab : S.tab, selSub = tabNow === 4 ? subIndex(c, read) : -1;
       body = `<h1 class="title">${esc(c.title)}</h1><div class="prob">${c.problem}</div>
         <div class="meta"><a class="link" href="${nc(c.slug)}" target="_blank" rel="noopener">Solve it on NeetCode ${icon('external', 15)}</a></div>
         ${read ? '' : `<details class="box" ${notes[c.id] ? 'open' : ''}><summary>${icon('pen', 17)} Write your approach first<span class="hint">Saved on this device</span><span class="chev">${icon('chevronRight', 16)}</span></summary>
           <textarea id="approach" placeholder="Which pattern, and why? What are l and r? When does the loop stop?" aria-label="Your approach"></textarea></details>`}
-        ${atts.length ? `<details class="box"><summary>${icon('history', 17)} Your attempts · ${atts.length}<span class="hint">${lastNote ? esc(lastNote.notes[0]).slice(0, 48) : 'Your NeetCode submissions'}</span><span class="chev">${icon('chevronRight', 16)}</span></summary>
-          <div class="attempts">${atts.slice().reverse().map(a => `<details class="att"><summary><b>${esc(a.name)}</b>${a.byHand ? '<span class="tag">added by hand</span>' : ''}<span class="note">${a.notes.length ? esc(a.notes[0]) : ''}</span></summary>
-            ${a.notes.length ? `<div class="notes">${a.notes.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}<div class="code"><pre><code>${a.code}</code></pre></div></details>`).join('')}</div></details>` : ''}`;
+        ${atts.length ? `<div class="box subs"><div class="box-h">${icon('history', 17)} Your submissions · ${atts.length}${subsLocked ? `<span class="hint">${icon('lock', 13)} Opens with the Code layer</span>` : ''}</div>
+          <div class="sublist">${atts.map((a, i) => [a, i]).reverse().map(([a, i]) => `<button class="subrow${selSub === i ? ' on' : ''}" data-sub="${i}" ${subsLocked ? 'disabled' : ''}>
+            <b>${esc(a.name)}</b>${a.byHand ? '<span class="tag">added by hand</span>' : ''}<span class="note">${a.notes.length ? esc(a.notes[0]) : 'No notes'}</span>${icon('chevronRight', 15)}</button>`).join('')}</div></div>` : ''}`;
     }
     const session = read || !S ? '' : `<div class="session"><div class="row"><span>${{ all: "Today's session", problems: 'Problems', drills: 'Drills', pick: 'Practice' }[S.mode]}</span><b>Card ${S.pos + 1} of ${n}</b></div>
       <div class="segs">${S.queue.map((x, i) => `<i class="${i === S.pos ? 'c' : S.done.has(x.id) && i < S.pos ? (state(x) === 'known' ? 'k' : 'a') : ''}"></i>`).join('')}</div></div>`;
     return `<section class="left">${bar}${crumb}${body}${session}</section>`;
   }
 
+  function subIndex(c, read) {
+    const v = read ? readSub : S.sub;
+    return v === null || v === undefined ? c.attempts.length - 1 : v;
+  }
+  function subsView(c, read) {
+    const atts = c.attempts, i = subIndex(c, read), a = atts[i];
+    return `<h3>Your submissions</h3><p class="lede" style="font-size:15px;margin-bottom:16px">Exactly what you submitted to NeetCode, newest first, with the comments you wrote in each.</p>
+      <div class="subchips" role="group" aria-label="Choose a submission">${atts.map((x, j) => [x, j]).reverse().map(([x, j]) => `<button class="chip${j === i ? ' on' : ''}" data-sub="${j}" aria-pressed="${j === i}">${esc(x.name)}</button>`).join('')}</div>
+      ${a.notes.length ? `<div class="subnotes">${a.notes.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
+      <div class="code"><pre><code>${a.code}</code></pre></div>`;
+  }
   function layer(c, i) {
     if (i === 0) return `<p class="answer-name">${esc(c.pattern)}</p><p class="lede">${c.generic}</p>
       ${c.diagram ? `<figure>${c.diagram}<figcaption>${c.caption}</figcaption></figure>` : ''}
@@ -195,10 +207,12 @@
 
   function rightProblem(c, read) {
     const unlocked = read ? LAYERS.length : S.unlocked, tab = read ? readTab : S.tab;
+    const subsOpen = read || unlocked >= 3;
+    const subsTab = c.attempts.length ? `<span class="tabsep" aria-hidden="true"></span><button class="tab" role="tab" data-tab="4" aria-selected="${tab === 4}" ${subsOpen ? '' : 'disabled'} title="${subsOpen ? 'Your submissions' : 'Opens with the Code layer'}">${icon(subsOpen ? 'history' : 'lock', 15)}Submissions</button>` : '';
     const tabs = `<div class="tabs" role="tablist">${LAYERS.map(([t], i) => {
       const open = i < unlocked, next = !read && i === unlocked;
       return `<button class="tab" role="tab" data-tab="${i}" aria-selected="${open && i === tab}" ${open || next ? '' : 'disabled'} title="${open ? t : next ? `Reveal ${t}` : 'Reveal the earlier layers first'}">${open ? `<span class="n">${icon('check', 12)}</span>` : icon('lock', 15)}${t}</button>`;
-    }).join('')}</div>`;
+    }).join('')}${subsTab}</div>`;
     if (!unlocked) {
       return `<section class="rp collapsed"><div class="sheet-handle"></div>${tabs}<div class="pane"><div class="prompt">
         <h2>What pattern solves this?</h2><p>Say it out loud, or write it on the left. The answer opens one layer at a time, so you can stop as soon as you are sure.</p>
@@ -206,13 +220,13 @@
         <div><button class="btn primary" data-act="reveal">${icon('eye', 18)} Reveal the pattern <kbd>Space</kbd></button></div></div></div>
         <div class="foot phone-only"><button class="btn primary" data-act="reveal">${icon('eye', 18)} Reveal the pattern</button></div></section>`;
     }
-    const next = !read && unlocked < LAYERS.length && tab === unlocked - 1
+    const next = !read && tab !== 4 && unlocked < LAYERS.length && tab === unlocked - 1
       ? `<button class="btn small nextlayer" data-act="reveal">Next layer: ${LAYERS[unlocked][0]} ${icon('arrowRight', 15)} <kbd>Space</kbd></button>` : '';
     const foot = read
       ? `<div class="foot"><span class="q">Reading mode: nothing is scored.</span><button class="btn small" data-practise="${esc(c.id)}">Practise this card</button></div>`
       : `<div class="foot"><span class="q">Did you name the pattern before revealing?</span>
          <button class="btn again" data-rate="0">${icon('again', 17)} Again <kbd>1</kbd></button><button class="btn got" data-rate="1">${icon('check', 17)} Got it <kbd>2</kbd></button></div>`;
-    return `<section class="rp"><div class="sheet-handle"></div>${tabs}<div class="pane" id="pane">${layer(c, tab)}${next}</div>${foot}</section>`;
+    return `<section class="rp${peek ? ' peek' : ''}"><button class="sheet-handle" data-act="sheet" aria-label="${peek ? 'Show the answer' : 'Hide the answer to reread the problem'}"></button>${tabs}<div class="pane" id="pane">${tab === 4 ? subsView(c, read) : layer(c, tab)}${next}</div>${foot}</section>`;
   }
 
   function rightDrill(c, read) {
@@ -225,7 +239,7 @@
     }).join('');
     const tabs = `<div class="tabs"><button class="tab" aria-selected="true">${answered ? `<span class="n">${icon('check', 12)}</span>` : icon('target', 16)}Match it</button></div>`;
     if (!answered) {
-      return `<section class="rp"><div class="sheet-handle"></div>${tabs}<div class="pane"><div class="prompt">
+      return `<section class="rp inline">${tabs}<div class="pane"><div class="prompt">
         <h2>Pick the problem it matches</h2><p>All ${problems.length} are ${esc(SEC.name.toLowerCase())}. The test is spotting which one is underneath the story.</p>
         <div class="opts">${opts}</div><div><button class="btn" data-act="reveal">Not sure, show me <kbd>Space</kbd></button></div></div></div></section>`;
     }
@@ -235,13 +249,13 @@
       ? `<div class="foot"><span class="q">Reading mode: nothing is scored.</span><button class="btn small" data-practise="${esc(c.id)}">Practise this drill</button></div>`
       : `<div class="foot"><span class="q">${right ? 'Right first time.' : picked < 0 ? 'You asked to see it.' : `You picked <b>${esc(problems[picked].title)}</b>.`}</span>
          <button class="btn again" data-rate="0">${icon('again', 17)} Again <kbd>1</kbd></button><button class="btn got" data-rate="1">${icon('check', 17)} Got it <kbd>2</kbd></button></div>`;
-    return `<section class="rp"><div class="sheet-handle"></div>${tabs}<div class="pane">${verdict}
+    return `<section class="rp inline">${tabs}<div class="pane">${verdict}
       <p class="answer-name" style="font-size:28px">${esc(c.parent.pattern)}</p><p class="lede">${c.parent.generic}</p>
       <div class="opts">${opts}</div><a class="link" href="#card/${encodeURIComponent(c.parent.id)}">Open ${esc(c.parent.title)} ${icon('arrowRight', 15)}</a></div>${foot}</section>`;
   }
 
   function studyView(c, read) {
-    return `<div class="split">${leftPane(c, read)}${c.type === 'drill' ? rightDrill(c, read) : rightProblem(c, read)}</div>`;
+    return `<div class="split${c.type === 'drill' ? ' drill' : ''}">${leftPane(c, read)}${c.type === 'drill' ? rightDrill(c, read) : rightProblem(c, read)}</div>`;
   }
 
   // ---------- summary
@@ -335,6 +349,7 @@
       box.prepend(b);
     }
     if (scrollTop) { window.scrollTo(0, 0); app.querySelector('.left')?.scrollTo(0, 0); }
+    app.querySelector('.tab[aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     const pane = document.getElementById('pane');
     if (pane && !scrollTop) pane.scrollTo(0, 0);
   }
@@ -349,13 +364,19 @@
     else if (d.redo !== undefined) { start('pick', [...S.missed]); }
     else if (d.rate !== undefined) { rate(d.rate === '1'); }
     else if (d.pick !== undefined) { pick(+d.pick); }
+    else if (d.sub !== undefined) {
+      if (route().name === 'card') { readTab = 4; readSub = +d.sub; render(); }
+      else if (S && S.unlocked >= 3) { S.tab = 4; S.sub = +d.sub; render(); }
+    }
     else if (d.tab !== undefined) {
       const i = +d.tab;
       if (route().name === 'card') { readTab = i; render(); }
+      else if (i === 4) { if (S.unlocked >= 3) { S.tab = 4; render(); } }
       else if (i < S.unlocked) { S.tab = i; render(); }
       else if (i === S.unlocked) revealNext();
     }
     else if (d.act === 'reveal') revealNext();
+    else if (d.act === 'sheet') { peek = !peek; render(); }
     else if (d.act === 'exit') go('#home');
     else if (d.act === 'jump') openJump();
     else if (d.row) { openRows.has(d.row) ? openRows.delete(d.row) : openRows.add(d.row); renderLibraryBody(); }
@@ -381,6 +402,6 @@
     else if (e.key === 'j' || e.key === 'J') openJump();
   });
 
-  window.addEventListener('hashchange', () => { readTab = 0; render(true); });
+  window.addEventListener('hashchange', () => { readTab = 0; readSub = null; peek = false; render(true); });
   render();
 }
