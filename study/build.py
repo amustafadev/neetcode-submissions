@@ -64,20 +64,21 @@ CSS = """
   --d-key: #49341e; --d-keyS: #efba75;
 }
 .card * { box-sizing: border-box; min-width: 0; }
-.band, .answer { background: var(--surface); color: var(--text); padding: 30px 34px 18px; }
+.band, .answer { background: var(--surface); color: var(--text); padding: 24px 24px 14px; }
 .kicker { color: var(--accent); font-size: 11px; font-weight: 700; text-transform: uppercase;
           letter-spacing: .09em; margin: 0 0 12px; }
 .band h1 { font: 650 clamp(25px, 3vw, 34px)/1.2 Inter, sans-serif; letter-spacing: -.055em; margin: 0; }
-.body { padding: 10px 34px 30px; }
+.body { padding: 8px 24px 24px; }
 .problem p { font-size: 17px; line-height: 1.75; max-width: 75ch; margin: 0 0 10px; }
-.ask { font: 500 13px/1.6 Inter, sans-serif; color: var(--muted); margin: 24px 0 0; padding-top: 18px;
+.ask { font: 500 13px/1.6 Inter, sans-serif; color: var(--muted); margin: 20px 0 0; padding-top: 16px;
        border-top: 1px solid var(--border); }
+.body .ask { max-width: none; }
 .ask::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
                background: var(--accent); margin-right: 10px; vertical-align: 1px; }
-.answer { background: var(--tint); border-bottom: 1px solid var(--border); padding-bottom: 26px; }
+.answer { background: var(--tint); border-bottom: 1px solid var(--border); padding-bottom: 22px; }
 .answer h2 { font: 650 clamp(22px, 3vw, 30px)/1.25 Inter, sans-serif; letter-spacing: -.045em; margin: 0 0 10px; }
 .answer .generic { color: var(--muted); font-size: 15px; margin: 0; }
-figure { margin: 0; padding: 24px 34px 0; }
+figure { margin: 0; padding: 20px 24px 0; }
 figure svg { display: block; width: 100%; max-width: 650px; height: auto; margin: auto; }
 figcaption { font-size: 13px; margin-top: 12px; color: var(--muted); }
 .body h3 { font: 650 17px/1.4 Inter, sans-serif; letter-spacing: -.02em; margin: 26px 0 10px; }
@@ -100,13 +101,16 @@ th { background: var(--tint); font-weight: 600; }
 .same { font-size: 13px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); }
 .same b { color: var(--text); }
 @media (max-width: 650px) {
-  .band, .answer { padding: 24px 20px 18px; }
-  .body, figure { padding-left: 20px; padding-right: 20px; }
+  .band, .answer { padding: 20px 18px 12px; }
+  .answer { padding-bottom: 18px; }
+  .body, figure { padding-left: 18px; padding-right: 18px; }
   .problem p { font-size: 16px; }
+  figure { overflow-x: auto; }
+  figure svg { min-width: 480px; }
 }
 """
 
-SOLVE_FRONT = """<div class="band"><p class="kicker">{{Section}} · {{Type}}</p><h1>{{Title}}</h1></div>
+SOLVE_FRONT = """<div class="band"><p class="kicker">Problem</p><h1>{{Title}}</h1></div>
 <div class="body"><div class="problem">{{Problem}}</div><p class="ask">Name the pattern, then solve it.</p></div>"""
 
 SOLVE_BACK = """{{FrontSide}}
@@ -122,13 +126,13 @@ SOLVE_BACK = """{{FrontSide}}
 {{#Performance}}<h3>Performance</h3>{{Performance}}{{/Performance}}
 </div>"""
 
-RECOGNISE_FRONT = """<div class="band"><p class="kicker">Spot the pattern</p><h1>Which problem is this, really?</h1></div>
-<div class="body"><div class="problem"><p>{{Story}}</p></div><p class="ask">Name the pattern, and the problem you have solved that it matches.</p></div>"""
+RECOGNISE_FRONT = """<div class="band"><p class="kicker">Drill</p><h1>Which problem is this, really?</h1></div>
+<div class="body"><div class="problem"><p>{{Story}}</p></div><p class="ask">Name the problem you have solved that it matches, and its pattern.</p></div>"""
 
 RECOGNISE_BACK = """{{FrontSide}}
-<div class="answer"><p class="kicker">The pattern</p><h2>{{Pattern}}</h2><p class="generic">{{Generic}}</p></div>
-<div class="body"><h3>Why</h3><p>{{Why}}</p>
-<p class="same">Same as <b>{{Title}}</b>, in {{Section}}.</p></div>"""
+<div class="answer"><p class="kicker">It is</p><h2 class="answer-title">{{Title}}</h2>
+<p class="generic"><b>{{Pattern}}.</b> {{Generic}}</p></div>
+<div class="body"><h3>Why</h3><p>{{Why}}</p></div>"""
 
 SOLVE_FIELDS = ["ID", "Title", "Section", "Type", "Pattern", "Problem", "Generic", "Diagram", "Caption",
                 "Fit", "Recognise", "Solution", "Code", "Traps", "Complexity", "Performance"]
@@ -248,6 +252,11 @@ def parse_card(path: Path) -> dict:
     for name, field in SECTIONS.items():
         if field not in ("Generic", "LookAlikes"):
             card[field] = md(sections.get(name, ""))
+    # A Performance section that only says nothing was measured yet is noise on a study card.
+    perf = sections.get("Performance", "")
+    if "No NeetCode metrics recorded" in perf and "not run yet" in perf:
+        card["Performance"] = ""
+    card["Slug"] = path.parent.name
     # Look-alike bullets: "- [Short name] **The disguised problem.** Why it is the same."
     card["looks"] = []
     for m in re.finditer(r"^- \[(.+?)\] \*\*(.+?)\*\* (.+)$", sections.get("Look-alikes", ""), re.M):
@@ -271,28 +280,38 @@ def deck_id(name: str) -> int:
     return 1_700_000_000 + int(hashlib.md5(name.encode()).hexdigest(), 16) % 100_000_000
 
 
-def pair(kind: str, card_id: str, label: str, section: str, lab: str, front: str, back: str) -> str:
+def pair(kind: str, card_id: str, label: str, section: str, front: str, back: str,
+         parent: str = "", slug: str = "", pattern: str = "") -> str:
     a = lambda s: html.escape(s, quote=True)
-    return (f"<div class='pair' data-id='{a(card_id)}' data-type='{kind}' data-label='{a(label)}' data-section='{a(section)}'>"
-            f"<div class='side'><p class='lab'>{lab}, front</p><div class='card'>{front}</div></div>"
-            f"<div class='side'><p class='lab'>Back</p><div class='card'>{back}</div></div></div>")
+    return (f"<div class='pair' data-id='{a(card_id)}' data-type='{kind}' data-label='{a(label)}' "
+            f"data-section='{a(section)}' data-parent='{a(parent)}' data-slug='{a(slug)}' data-pattern='{a(pattern)}'>"
+            f"<div class='side'><p class='lab'>Question</p><div class='card'>{front}</div></div>"
+            f"<div class='side'><p class='lab'>Answer</p><div class='card'>{back}</div></div></div>")
 
 
 SHELL = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>NeetCode study deck</title>
 <style>{card_css}
 {app_css}</style></head><body>
-<header class="top"><div class="brand"><div class="logo">&lt;/&gt;</div><div><h1>NeetCode / Study deck</h1><p>Data structures &amp; algorithms</p></div></div>
-<div class="tools"><button id="mode">Browse all</button><button id="theme" aria-label="Toggle color theme">◐ Theme</button></div></header>
-<div class="layout"><aside class="rail"><div class="eyebrow">Current deck</div><h2 id="deck"></h2><p class="meta" id="meta"></p>
+<header class="top"><div class="brand"><div class="logo">&lt;/&gt;</div><div><h1>NeetCode study deck</h1><p>Data structures &amp; algorithms</p></div></div>
+<div class="seg" role="group" aria-label="View"><button id="tab-study" aria-pressed="true">Study</button><button id="tab-library" aria-pressed="false">Library</button></div>
+<button id="theme" class="ghost" aria-label="Switch between light and dark theme" title="Light or dark theme">◐<span class="wide"> Theme</span></button></header>
+<div class="layout"><aside class="rail" id="rail"><h2 id="deck"></h2><p class="meta" id="meta"></p>
 <div class="meter"><div id="bar"></div></div><p class="progress-text" id="progress"></p>
-<p class="note">Saved in this browser only. Anki schedules your reviews.</p>
-<select class="jump" id="jump" aria-label="Jump to card"></select><nav class="nav" id="nav" aria-label="Cards"></nav></aside>
-<main class="grid" id="grid"><div class="workspace"><div><div class="eyebrow" id="context">Active recall</div><h2 id="heading">Study session</h2></div>
-<select id="filter" aria-label="Card type"><option value="all">All cards</option><option value="solve">Solve problems</option><option value="spot">Spot patterns</option></select></div>
-{overviews}{pairs}
-<div class="actions" id="actions"><button id="prev">← Previous</button><div class="review-actions"><button class="primary" id="reveal">Reveal answer</button><button id="again" hidden>Review again</button><button class="primary" id="known" hidden>Got it →</button></div><button id="next">Next →</button></div>
-<p class="hint"><kbd>Space</kbd> reveal answer &nbsp;·&nbsp; <kbd>←</kbd> <kbd>→</kbd> navigate</p></main></div>
+<nav class="nav" id="nav" aria-label="Cards"></nav>
+<div class="rail-foot"><button id="reset" class="link">Reset progress</button>
+<span class="info" title="Your marks are saved in this browser only. Anki schedules your spaced reviews.">Saved in this browser</span></div></aside>
+<main class="main mode-study" id="main">
+<div class="status" id="statusbar"><span id="status"></span><span class="counts" id="counts"></span>
+<select id="filter" aria-label="Which cards to study"><option value="all">All cards</option><option value="solve">Problems</option><option value="spot">Drills</option></select></div>
+<div class="lib-head" id="libhead"><h2>Library</h2><input id="search" type="search" placeholder="Search titles, patterns, traps" aria-label="Search cards"></div>
+<div id="stage">{overviews}{pairs}<p class="empty" id="noresults" hidden>No cards match.</p></div>
+<div class="summary" id="summary" hidden></div>
+<div class="actions" id="actions"><button id="prev" class="ghost nav-arrow" aria-label="Previous card">←</button>
+<div class="center"><button class="primary" id="reveal">Reveal answer<kbd>Space</kbd></button>
+<button id="again" hidden>Again<kbd>1</kbd></button><button class="primary" id="known" hidden>Got it<kbd>2</kbd></button></div>
+<button id="next" class="ghost nav-arrow" aria-label="Next card">→</button></div>
+</main></div>
 <script>{app_js}</script></body></html>"""
 
 
@@ -308,15 +327,17 @@ def main():
         deck = decks.setdefault(deck_name, genanki.Deck(deck_id(deck_name), deck_name))
         tags = ["neetcode150", re.sub(r"\W+", "_", card["Section"]).strip("_")]
         deck.add_note(StableNote(model=SOLVE_MODEL, fields=[card[f] for f in SOLVE_FIELDS], tags=tags))
-        pairs.append(pair("solve", card["ID"], card["Title"], card["Section"], "Solve card",
-                          render(SOLVE_FRONT, card), render(SOLVE_BACK, {**card, "FrontSide": ""})))
+        pairs.append(pair("solve", card["ID"], card["Title"], card["Section"],
+                          render(SOLVE_FRONT, card), render(SOLVE_BACK, {**card, "FrontSide": ""}),
+                          slug=card["Slug"], pattern=card["Pattern"]))
         for n, look in enumerate(card["looks"], 1):
             fields = {**look, "ID": f"{card['ID']}-look-{n}", "Pattern": card["Pattern"],
                       "Title": card["Title"], "Section": card["Section"], "Generic": card["Generic"]}
             deck.add_note(StableNote(model=RECOGNISE_MODEL, fields=[fields[f] for f in RECOGNISE_FIELDS],
                                      tags=tags + ["recognise"]))
-            pairs.append(pair("spot", fields["ID"], f"Spot: {look['Label']}", card["Section"], "Spot-the-pattern card",
-                              render(RECOGNISE_FRONT, fields), render(RECOGNISE_BACK, {**fields, "FrontSide": ""})))
+            pairs.append(pair("spot", fields["ID"], look["Label"], card["Section"],
+                              render(RECOGNISE_FRONT, fields), render(RECOGNISE_BACK, {**fields, "FrontSide": ""}),
+                              parent=card["ID"]))
 
     OUT_APKG.parent.mkdir(exist_ok=True)
     package = genanki.Package(list(decks.values()))
