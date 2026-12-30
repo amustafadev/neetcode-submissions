@@ -1,0 +1,4 @@
+.venv/
+anki/
+preview.html
+__pycache__/

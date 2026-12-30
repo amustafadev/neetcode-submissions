@@ -1,0 +1,66 @@
+{
+  "01 Arrays & Hashing": [
+    "duplicate-integer",
+    "is-anagram",
+    "two-integer-sum",
+    "anagram-groups",
+    "top-k-elements-in-list",
+    "string-encode-and-decode",
+    "products-of-array-discluding-self",
+    "valid-sudoku",
+    "longest-consecutive-sequence"
+  ],
+  "02 Two Pointers": [
+    "is-palindrome",
+    "two-integer-sum-ii",
+    "three-integer-sum",
+    "max-water-container"
+  ],
+  "03 Sliding Window": [
+    "buy-and-sell-crypto",
+    "longest-substring-without-duplicates",
+    "longest-repeating-substring-with-replacement",
+    "permutation-string"
+  ],
+  "04 Stack": [
+    "validate-parentheses",
+    "minimum-stack",
+    "evaluate-reverse-polish-notation",
+    "daily-temperatures",
+    "car-fleet"
+  ],
+  "05 Binary Search": [
+    "binary-search",
+    "search-2d-matrix",
+    "eating-bananas",
+    "find-minimum-in-rotated-sorted-array",
+    "find-target-in-rotated-sorted-array",
+    "time-based-key-value-store"
+  ],
+  "06 Linked List": [
+    "reverse-a-linked-list",
+    "merge-two-sorted-linked-lists",
+    "linked-list-cycle-detection",
+    "reorder-linked-list",
+    "remove-node-from-end-of-linked-list",
+    "copy-linked-list-with-random-pointer",
+    "add-two-numbers",
+    "find-duplicate-integer",
+    "lru-cache"
+  ],
+  "07 Trees": [
+    "invert-a-binary-tree",
+    "depth-of-binary-tree",
+    "binary-tree-diameter",
+    "balanced-binary-tree",
+    "same-binary-tree",
+    "subtree-of-a-binary-tree",
+    "lowest-common-ancestor-in-binary-search-tree",
+    "level-order-traversal-of-binary-tree",
+    "binary-tree-right-side-view",
+    "count-good-nodes-in-binary-tree",
+    "valid-binary-search-tree",
+    "kth-smallest-integer-in-bst",
+    "binary-tree-from-preorder-and-inorder-traversal"
+  ]
+}
