@@ -1,4 +1,4 @@
-"""Build the Anki deck and an HTML preview from study/**/card.md.
+"""Build the Anki deck and the study page from study/**/card.md.
 
 Each card.md becomes one "Solve" note (problem on the front, everything else
 on the back). Each look-alike bullet becomes one "Recognise" note (a disguised
@@ -7,7 +7,10 @@ so importing a rebuilt deck updates existing cards and keeps review history.
 
 Outputs (not committed; rebuild any time):
   study/anki/neetcode-150.apkg   double-click to import into Anki
-  study/preview.html             open in a browser to see every card
+  study/preview.html             the study page: one card at a time, reveal, mark as known
+
+The page's shell (header, side list, study flow) lives in study/preview/app.css
+and app.js; the card styles below are shared by the page and the Anki deck.
 
 Usage: study/.venv/bin/python study/build.py
 """
@@ -24,6 +27,7 @@ from pygments.lexers import PythonLexer
 
 STUDY = Path(__file__).resolve().parent
 FONTS = STUDY / "fonts"
+APP = STUDY / "preview"
 OUT_APKG = STUDY / "anki" / "neetcode-150.apkg"
 OUT_PREVIEW = STUDY / "preview.html"
 
@@ -41,60 +45,65 @@ SECTIONS = {
     "Look-alikes": "LookAlikes",
 }
 
-# Palette: sky field, white, deep ink, orange only for the point that matters.
-# FONTDIR is "" inside Anki (media files sit beside the card) and "fonts/" in the preview.
+# Card styles, shared by the Anki deck and the study page.
+# FONTDIR is "" inside Anki (media files sit beside the card) and "fonts/" in the page.
 CSS = """
-@font-face { font-family: "Outfit"; src: url("FONTDIR_outfit.woff2") format("woff2"); font-weight: 100 900; }
 @font-face { font-family: "Inter"; src: url("FONTDIR_inter.woff2") format("woff2"); font-weight: 100 900; }
 .card {
-  --bg: #ffffff; --ink: #10223a; --soft: #4a5b6e; --sky: #4fb3e8; --skyInk: #10223a;
-  --deep: #10223a; --deepInk: #ffffff; --deepSoft: #bfe3f7; --orange: #ff7a1a; --rule: #e3e8ee;
-  --chip: #eef6fc;
-  --d-bg: #ffffff; --d-ink: #10223a; --d-mute: #5b6b7d; --d-cell: #dcf0fb; --d-cellS: #4fb3e8;
-  --d-off: #eef1f4; --d-offS: #c9d1da; --d-offT: #8a97a6; --d-key: #ffe4d1; --d-keyS: #ff7a1a;
-  margin: 0; padding: 0; background: var(--bg); color: var(--ink); text-align: left;
-  font: 17px/1.6 Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --surface: #ffffff; --text: #18212e; --muted: #657184; --border: #e1e5eb; --accent: #315bc7;
+  --tint: #edf2ff; --warn: #a45b18; --warnbg: #fff8ed; --warnline: #ecd8c4;
+  --d-bg: var(--surface); --d-ink: var(--text); --d-mute: var(--muted); --d-cell: #e8efff; --d-cellS: #7597eb;
+  --d-off: #edf0f3; --d-offS: #d5dce4; --d-offT: #8591a0; --d-key: #fff0d9; --d-keyS: #bc782b;
+  margin: 0; padding: 0; background: var(--surface); color: var(--text); text-align: left;
+  font: 15px/1.7 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 .card.nightMode, .nightMode .card, .card.night_mode, .night_mode .card {
-  --bg: #0b1726; --ink: #e6eef6; --soft: #9fb0c2; --sky: #1d5f86; --skyInk: #f2f9fe;
-  --deep: #13283f; --deepInk: #ffffff; --deepSoft: #9ccfee; --rule: #22344a; --chip: #132538;
-  --d-bg: #0f1f32; --d-ink: #e6eef6; --d-mute: #93a4b6; --d-cell: #133149; --d-cellS: #4fb3e8;
-  --d-off: #172331; --d-offS: #2c3b4c; --d-offT: #6a7c90; --d-key: #47260d; --d-keyS: #ff7a1a;
+  --surface: #181d25; --text: #e8edf5; --muted: #a0adbf; --border: #303844; --accent: #9bb5ff;
+  --tint: #222f4d; --warn: #efba75; --warnbg: #29241e; --warnline: #5a4934;
+  --d-cell: #263955; --d-cellS: #7799ef; --d-off: #222831; --d-offS: #38404b; --d-offT: #8492a4;
+  --d-key: #49341e; --d-keyS: #efba75;
 }
 .card * { box-sizing: border-box; min-width: 0; }
-.band { background: var(--sky); color: var(--skyInk); padding: 22px max(5vw, 18px) 26px; }
-.band .kicker { margin: 0 0 6px; font-size: 14px; font-weight: 600; opacity: .8; }
-h1, h2, h3 { font-family: Outfit, Inter, -apple-system, sans-serif; font-weight: 600; line-height: 1.08; }
-h1 { font-size: clamp(30px, 7vw, 40px); margin: 0; }
-.body { padding: 4px max(5vw, 18px) 28px; max-width: 760px; }
-.problem p { font-size: 18px; }
-.ask { margin-top: 18px; font-family: Outfit, Inter, sans-serif; font-size: 20px; font-weight: 600; color: var(--ink); }
-.ask::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%;
-               background: var(--orange); margin-right: 10px; vertical-align: 2px; }
-.answer { background: var(--deep); color: var(--deepInk); padding: 24px max(5vw, 18px) 28px; }
-.answer .kicker { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--deepSoft); }
-.answer h2 { font-size: clamp(26px, 6vw, 34px); margin: 0 0 12px; }
-.answer .generic { margin: 0; font-size: 19px; line-height: 1.5; color: var(--deepSoft); }
-figure { margin: 0; padding: 22px max(5vw, 18px) 6px; max-width: 760px; }
-figure svg { display: block; width: 100%; height: auto; }
-figcaption { margin-top: 12px; font-size: 15px; line-height: 1.55; color: var(--soft); }
-h3 { font-size: 21px; margin: 30px 0 8px; }
-.body p { margin: 0 0 10px; }
-.code { overflow-x: auto; border-radius: 12px; background: #0d1b2c; }
-pre { margin: 0; padding: 14px 16px; font: 14px/1.5 Menlo, Consolas, monospace; color: #e6edf3; }
-code { font-family: Menlo, Consolas, monospace; font-size: .86em; background: var(--chip);
+.band, .answer { background: var(--surface); color: var(--text); padding: 30px 34px 18px; }
+.kicker { color: var(--accent); font-size: 11px; font-weight: 700; text-transform: uppercase;
+          letter-spacing: .09em; margin: 0 0 12px; }
+.band h1 { font: 650 clamp(25px, 3vw, 34px)/1.2 Inter, sans-serif; letter-spacing: -.055em; margin: 0; }
+.body { padding: 10px 34px 30px; }
+.problem p { font-size: 17px; line-height: 1.75; max-width: 75ch; margin: 0 0 10px; }
+.ask { font: 500 13px/1.6 Inter, sans-serif; color: var(--muted); margin: 24px 0 0; padding-top: 18px;
+       border-top: 1px solid var(--border); }
+.ask::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+               background: var(--accent); margin-right: 10px; vertical-align: 1px; }
+.answer { background: var(--tint); border-bottom: 1px solid var(--border); padding-bottom: 26px; }
+.answer h2 { font: 650 clamp(22px, 3vw, 30px)/1.25 Inter, sans-serif; letter-spacing: -.045em; margin: 0 0 10px; }
+.answer .generic { color: var(--muted); font-size: 15px; margin: 0; }
+figure { margin: 0; padding: 24px 34px 0; }
+figure svg { display: block; width: 100%; max-width: 650px; height: auto; margin: auto; }
+figcaption { font-size: 13px; margin-top: 12px; color: var(--muted); }
+.body h3 { font: 650 17px/1.4 Inter, sans-serif; letter-spacing: -.02em; margin: 26px 0 10px; }
+.body p { max-width: 85ch; margin: 0 0 10px; }
+.code { border: 1px solid #303b4c; border-radius: 10px; background: #111923; overflow: hidden; }
+pre { margin: 0; padding: 18px; overflow: auto; font: 13px/1.75 Menlo, Consolas, monospace; color: #e6edf3; }
+code { font-family: Menlo, Consolas, monospace; font-size: .86em; background: var(--tint);
        border-radius: 5px; padding: 1px 5px; overflow-wrap: anywhere; }
-pre code { background: none; padding: 0; font-size: inherit; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+.traps { padding: 16px 18px; background: var(--warnbg); border: 1px solid var(--warnline); border-radius: 10px; }
 .traps ul { padding-left: 20px; margin: 0; }
 .traps li { margin-bottom: 12px; }
-.traps li::marker { color: var(--orange); font-size: 1.2em; }
+.traps li:last-child { margin-bottom: 0; }
+.traps li::marker { color: var(--warn); }
 .body ul, .body ol { padding-left: 22px; }
 .table { overflow-x: auto; }
-table { border-collapse: collapse; margin: 6px 0 14px; font-size: 15px; }
-th, td { border-bottom: 1px solid var(--rule); padding: 8px 10px; vertical-align: top; text-align: left; }
-th { font-weight: 600; }
-.same { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--soft); }
-.same b { color: var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 14px; }
+th, td { padding: 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { background: var(--tint); font-weight: 600; }
+.same { font-size: 13px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); }
+.same b { color: var(--text); }
+@media (max-width: 650px) {
+  .band, .answer { padding: 24px 20px 18px; }
+  .body, figure { padding-left: 20px; padding-right: 20px; }
+  .problem p { font-size: 16px; }
+}
 """
 
 SOLVE_FRONT = """<div class="band"><p class="kicker">{{Section}} · {{Type}}</p><h1>{{Title}}</h1></div>
@@ -144,7 +153,7 @@ class StableNote(genanki.Note):
         return genanki.guid_for(self.fields[0])
 
 
-# ---------- a small Markdown subset: paragraphs, lists, tables, code, bold, inline code
+# ---------- a small Markdown subset: headings, paragraphs, lists, tables, code, bold, inline code
 
 def inline(s: str) -> str:
     codes = []
@@ -196,7 +205,7 @@ def md(text: str) -> str:
             out.append(f"<{tag}>" + "".join(f"<li>{inline(x)}</li>" for x in items) + f"</{tag}>")
         elif line.strip():
             para = []
-            while i < len(lines) and lines[i].strip() and not re.match(r"^(- |\d+\. |```|\|)", lines[i]):
+            while i < len(lines) and lines[i].strip() and not re.match(r"^(- |\d+\. |```|\||## )", lines[i]):
                 para.append(lines[i])
                 i += 1
             out.append(f"<p>{inline(' '.join(para))}</p>")
@@ -239,13 +248,17 @@ def parse_card(path: Path) -> dict:
     for name, field in SECTIONS.items():
         if field not in ("Generic", "LookAlikes"):
             card[field] = md(sections.get(name, ""))
+    # Look-alike bullets: "- [Short name] **The disguised problem.** Why it is the same."
     card["looks"] = []
-    for m in re.finditer(r"^- \*\*(.+?)\*\* (.+)$", sections.get("Look-alikes", ""), re.M):
-        card["looks"].append({"Story": inline(m.group(1)), "Why": inline(m.group(2))})
+    for m in re.finditer(r"^- \[(.+?)\] \*\*(.+?)\*\* (.+)$", sections.get("Look-alikes", ""), re.M):
+        card["looks"].append({"Label": m.group(1), "Story": inline(m.group(2)), "Why": inline(m.group(3))})
+    bullets = len(re.findall(r"^- ", sections.get("Look-alikes", ""), re.M))
+    if bullets != len(card["looks"]):
+        raise SystemExit(f"{path}: every look-alike needs the form '- [Short name] **Story.** Why.'")
     return card
 
 
-# ---------- rendering Anki templates for the preview
+# ---------- rendering Anki templates for the page
 
 def render(template: str, fields: dict) -> str:
     def section(m):
@@ -258,21 +271,29 @@ def deck_id(name: str) -> int:
     return 1_700_000_000 + int(hashlib.md5(name.encode()).hexdigest(), 16) % 100_000_000
 
 
-PREVIEW_CSS = """
-body { margin: 0; background: #eaf3fa; color: #10223a; font: 16px/1.55 Inter, -apple-system, sans-serif; }
-@media (prefers-color-scheme: dark) { body { background: #07111d; color: #e6eef6; } }
-.top { background: #10223a; color: #fff; padding: 36px max(5vw, 16px) 32px; }
-.top h1 { font: 600 clamp(32px, 6vw, 48px)/1.05 Outfit, Inter, sans-serif; margin: 0 0 10px; }
-.top p { margin: 0; color: #bfe3f7; max-width: 70ch; }
-.grid { max-width: 1240px; margin: 0 auto; padding: 28px max(4vw, 16px) 60px; }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 18px;
-        align-items: start; margin-bottom: 44px; }
-.side > .lab { font-weight: 600; font-size: 14px; margin: 0 0 8px 4px; opacity: .75; }
-.side > .card { border-radius: 18px; overflow: hidden; box-shadow: 0 2px 18px rgba(16, 34, 58, .12); }
-.overview { border-radius: 18px; overflow: hidden; box-shadow: 0 2px 18px rgba(16, 34, 58, .12); margin-bottom: 44px; }
-.overview .body { max-width: 980px; }
-.overview .body > p, .overview .body > ol { max-width: 70ch; }
-"""
+def pair(kind: str, card_id: str, label: str, section: str, lab: str, front: str, back: str) -> str:
+    a = lambda s: html.escape(s, quote=True)
+    return (f"<div class='pair' data-id='{a(card_id)}' data-type='{kind}' data-label='{a(label)}' data-section='{a(section)}'>"
+            f"<div class='side'><p class='lab'>{lab}, front</p><div class='card'>{front}</div></div>"
+            f"<div class='side'><p class='lab'>Back</p><div class='card'>{back}</div></div></div>")
+
+
+SHELL = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>NeetCode study deck</title>
+<style>{card_css}
+{app_css}</style></head><body>
+<header class="top"><div class="brand"><div class="logo">&lt;/&gt;</div><div><h1>NeetCode / Study deck</h1><p>Data structures &amp; algorithms</p></div></div>
+<div class="tools"><button id="mode">Browse all</button><button id="theme" aria-label="Toggle color theme">◐ Theme</button></div></header>
+<div class="layout"><aside class="rail"><div class="eyebrow">Current deck</div><h2 id="deck"></h2><p class="meta" id="meta"></p>
+<div class="meter"><div id="bar"></div></div><p class="progress-text" id="progress"></p>
+<p class="note">Saved in this browser only. Anki schedules your reviews.</p>
+<select class="jump" id="jump" aria-label="Jump to card"></select><nav class="nav" id="nav" aria-label="Cards"></nav></aside>
+<main class="grid" id="grid"><div class="workspace"><div><div class="eyebrow" id="context">Active recall</div><h2 id="heading">Study session</h2></div>
+<select id="filter" aria-label="Card type"><option value="all">All cards</option><option value="solve">Solve problems</option><option value="spot">Spot patterns</option></select></div>
+{overviews}{pairs}
+<div class="actions" id="actions"><button id="prev">← Previous</button><div class="review-actions"><button class="primary" id="reveal">Reveal answer</button><button id="again" hidden>Review again</button><button class="primary" id="known" hidden>Got it →</button></div><button id="next">Next →</button></div>
+<p class="hint"><kbd>Space</kbd> reveal answer &nbsp;·&nbsp; <kbd>←</kbd> <kbd>→</kbd> navigate</p></main></div>
+<script>{app_js}</script></body></html>"""
 
 
 def main():
@@ -280,29 +301,22 @@ def main():
     order = {p: (s, i) for s, problems in groups.items() for i, p in enumerate(problems)}
     paths = sorted(STUDY.glob("[0-9]* */*/card.md"), key=lambda p: order.get(p.parent.name, ("~", 0)))
 
-    decks, preview = {}, []
+    decks, pairs = {}, []
     for path in paths:
         card = parse_card(path)
         deck_name = f"NeetCode 150::{card['Deck']}"
         deck = decks.setdefault(deck_name, genanki.Deck(deck_id(deck_name), deck_name))
         tags = ["neetcode150", re.sub(r"\W+", "_", card["Section"]).strip("_")]
         deck.add_note(StableNote(model=SOLVE_MODEL, fields=[card[f] for f in SOLVE_FIELDS], tags=tags))
-        preview.append(
-            "<div class='pair'>"
-            f"<div class='side'><p class='lab'>Solve card, front</p><div class='card'>{render(SOLVE_FRONT, card)}</div></div>"
-            f"<div class='side'><p class='lab'>Back</p><div class='card'>{render(SOLVE_BACK, {**card, 'FrontSide': ''})}</div></div>"
-            "</div>")
+        pairs.append(pair("solve", card["ID"], card["Title"], card["Section"], "Solve card",
+                          render(SOLVE_FRONT, card), render(SOLVE_BACK, {**card, "FrontSide": ""})))
         for n, look in enumerate(card["looks"], 1):
             fields = {**look, "ID": f"{card['ID']}-look-{n}", "Pattern": card["Pattern"],
                       "Title": card["Title"], "Section": card["Section"], "Generic": card["Generic"]}
             deck.add_note(StableNote(model=RECOGNISE_MODEL, fields=[fields[f] for f in RECOGNISE_FIELDS],
                                      tags=tags + ["recognise"]))
-            preview.append(
-                "<div class='pair'>"
-                f"<div class='side'><p class='lab'>Spot-the-pattern card {n} for {html.escape(card['Title'])}, front</p>"
-                f"<div class='card'>{render(RECOGNISE_FRONT, fields)}</div></div>"
-                f"<div class='side'><p class='lab'>Back</p><div class='card'>{render(RECOGNISE_BACK, {**fields, 'FrontSide': ''})}</div></div>"
-                "</div>")
+            pairs.append(pair("spot", fields["ID"], f"Spot: {look['Label']}", card["Section"], "Spot-the-pattern card",
+                              render(RECOGNISE_FRONT, fields), render(RECOGNISE_BACK, {**fields, "FrontSide": ""})))
 
     OUT_APKG.parent.mkdir(exist_ok=True)
     package = genanki.Package(list(decks.values()))
@@ -312,24 +326,18 @@ def main():
     overviews = ""
     for p in sorted(STUDY.glob("[0-9]* */README.md")):
         title, _, body = p.read_text().partition("\n")
-        overviews += (f"<div class='overview'><div class='card'><div class='band'><p class='kicker'>Section overview</p>"
-                      f"<h1>{html.escape(title.lstrip('# '))}</h1></div><div class='body'>{md(body)}</div></div></div>")
-    n_cards = sum(len(d.notes) for d in decks.values())
-    OUT_PREVIEW.write_text(
-        "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
-        "<meta name='viewport' content='width=device-width, initial-scale=1'><title>NeetCode study cards</title>"
-        f"<style>{CSS.replace('FONTDIR', 'fonts/')}{PREVIEW_CSS}</style></head><body>"
-        f"<div class='top'><h1>NeetCode study cards</h1><p>{n_cards} cards, shown as Anki will show them: "
-        "the front, and the back you see after answering. Cards follow your system's light or dark setting, "
-        "like Anki's night mode.</p></div>"
-        f"<div class='grid'>{overviews}{''.join(preview)}</div>"
-        "<script>{ if (matchMedia('(prefers-color-scheme: dark)').matches)"
-        " for (const c of document.querySelectorAll('.card')) c.classList.add('nightMode'); }</script>"
-        "</body></html>")
+        sec = html.escape(section_name(p.parent.name), quote=True)
+        overviews += (f"<div class='overview' data-section='{sec}' hidden><div class='card'><div class='band'>"
+                      f"<p class='kicker'>Section overview</p><h1>{html.escape(title.lstrip('# '))}</h1></div>"
+                      f"<div class='body'>{md(body)}</div></div></div>")
+    OUT_PREVIEW.write_text(SHELL.format(
+        card_css=CSS.replace("FONTDIR", "fonts/"), app_css=(APP / "app.css").read_text(),
+        overviews=overviews, pairs="".join(pairs), app_js=(APP / "app.js").read_text()))
 
     solve = sum(1 for d in decks.values() for n in d.notes if n.model is SOLVE_MODEL)
-    print(f"{solve} solve cards, {n_cards - solve} recognise cards -> {OUT_APKG.relative_to(STUDY.parent)}")
-    print(f"preview -> {OUT_PREVIEW.relative_to(STUDY.parent)}")
+    total = sum(len(d.notes) for d in decks.values())
+    print(f"{solve} solve cards, {total - solve} recognise cards -> {OUT_APKG.relative_to(STUDY.parent)}")
+    print(f"study page -> {OUT_PREVIEW.relative_to(STUDY.parent)}")
 
 
 if __name__ == "__main__":

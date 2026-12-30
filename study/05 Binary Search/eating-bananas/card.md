@@ -62,6 +62,6 @@ No NeetCode metrics recorded. Local benchmark: not run yet.
 
 ## Look-alikes
 
-- **Packages must ship in their given order within D days. One ship sails per day and carries up to C weight. Find the smallest C.** If capacity C is enough, any bigger capacity is too. Test one C by filling each day's ship in order and counting the days.
-- **Split an array into k contiguous parts so that the largest part's sum is as small as possible.** Guess a limit S for the largest sum. Test it by cutting greedily whenever a part would exceed S, then count the parts. A bigger S never needs more parts.
-- **Flower i blooms on day bloom[i]. A bouquet needs k adjacent bloomed flowers. Find the first day you can make m bouquets.** Waiting longer only adds bloomed flowers, so the days split into "not yet" and "possible". Test one day by counting runs of bloomed flowers.
+- [Ship packages within D days] **Packages must ship in their given order within D days. One ship sails per day and carries up to C weight. Find the smallest C.** If capacity C is enough, any bigger capacity is too. Test one C by filling each day's ship in order and counting the days.
+- [Split an array, smallest largest sum] **Split an array into k contiguous parts so that the largest part's sum is as small as possible.** Guess a limit S for the largest sum. Test it by cutting greedily whenever a part would exceed S, then count the parts. A bigger S never needs more parts.
+- [Bouquets: first possible day] **Flower i blooms on day bloom[i]. A bouquet needs k adjacent bloomed flowers. Find the first day you can make m bouquets.** Waiting longer only adds bloomed flowers, so the days split into "not yet" and "possible". Test one day by counting runs of bloomed flowers.

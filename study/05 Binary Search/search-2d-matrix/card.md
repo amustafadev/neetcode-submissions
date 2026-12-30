@@ -83,5 +83,5 @@ No NeetCode metrics recorded. Local benchmark: not run yet.
 
 ## Look-alikes
 
-- **A long sorted log is stored in pages of exactly 500 lines each. Find out whether a given timestamp appears in it.** The pages are rows of a sorted list. Position k is page `k // 500`, line `k % 500`, so one binary search covers the whole log.
-- **A sorted list of n times n numbers is laid out in a square grid in reading order. Find the k-th smallest value.** The k-th smallest is just position k minus 1 in the flattened list: row `(k - 1) // n`, column `(k - 1) % n`. No search is needed, only the index conversion.
+- [Sorted log split into pages] **A long sorted log is stored in pages of exactly 500 lines each. Find out whether a given timestamp appears in it.** The pages are rows of a sorted list. Position k is page `k // 500`, line `k % 500`, so one binary search covers the whole log.
+- [K-th smallest in a sorted grid] **A sorted list of n times n numbers is laid out in a square grid in reading order. Find the k-th smallest value.** The k-th smallest is just position k minus 1 in the flattened list: row `(k - 1) // n`, column `(k - 1) % n`. No search is needed, only the index conversion.

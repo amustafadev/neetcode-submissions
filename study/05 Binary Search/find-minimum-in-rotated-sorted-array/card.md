@@ -58,5 +58,5 @@ No NeetCode metrics recorded. Local benchmark: not run yet.
 
 ## Look-alikes
 
-- **A ring of servers has IDs sorted in increasing order, but the list starts at an unknown server. Find the server with the smallest ID.** It is a rotated sorted array, and the smallest ID sits right after the drop.
-- **Find how many positions a sorted array was rotated by.** The rotation count is the index of the minimum, so it is the same search, returning l instead of nums[l].
+- [Smallest ID in a server ring] **A ring of servers has IDs sorted in increasing order, but the list starts at an unknown server. Find the server with the smallest ID.** It is a rotated sorted array, and the smallest ID sits right after the drop.
+- [How far was it rotated?] **Find how many positions a sorted array was rotated by.** The rotation count is the index of the minimum, so it is the same search, returning l instead of nums[l].

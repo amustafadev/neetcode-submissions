@@ -15,10 +15,10 @@ FONT = "Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 # name: (fallback colour). Night values are set in build.py's CSS.
 PAL = {
-    "bg": "#ffffff", "ink": "#10223a", "mute": "#5b6b7d",
-    "cell": "#dcf0fb", "cellS": "#4fb3e8",
-    "off": "#eef1f4", "offS": "#c9d1da", "offT": "#8a97a6",
-    "key": "#ffe4d1", "keyS": "#ff7a1a",
+    "bg": "#ffffff", "ink": "#18212e", "mute": "#657184",
+    "cell": "#e8efff", "cellS": "#7597eb",
+    "off": "#edf0f3", "offS": "#d5dce4", "offT": "#8591a0",
+    "key": "#fff0d9", "keyS": "#bc782b",
 }
 
 

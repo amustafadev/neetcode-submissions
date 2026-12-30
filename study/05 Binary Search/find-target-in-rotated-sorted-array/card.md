@@ -75,5 +75,5 @@ No NeetCode metrics recorded. Local benchmark: not run yet.
 
 ## Look-alikes
 
-- **A ring of servers has IDs sorted in increasing order, starting at an unknown server. Find the position of the server with ID x.** A rotated sorted array: find where the IDs drop, then search the half whose range can contain x.
-- **A sorted array has been shifted right by an unknown offset, with the overflow wrapping to the front. Find a value's position.** "Shifted with wrap-around" is the same thing as rotated.
+- [Find an ID in a server ring] **A ring of servers has IDs sorted in increasing order, starting at an unknown server. Find the position of the server with ID x.** A rotated sorted array: find where the IDs drop, then search the half whose range can contain x.
+- [Shifted array with wrap-around] **A sorted array has been shifted right by an unknown offset, with the overflow wrapping to the front. Find a value's position.** "Shifted with wrap-around" is the same thing as rotated.

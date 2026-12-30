@@ -74,6 +74,6 @@ No NeetCode metrics recorded. Local benchmark: not run yet.
 
 ## Look-alikes
 
-- **Trades for a stock arrive in time order. Answer queries for "the price at time t".** Each trade is a (time, price) entry in a sorted list, and the price at t is the last trade at or before t.
-- **An array supports setting values and taking numbered snapshots. Return the value at an index as of snapshot s.** Each index keeps a list of (snapshot number, value) changes, and the answer is the last change at or before s.
-- **A config store keeps every change with its commit time. Return a setting's value as of a given time.** A per-setting history in time order, with the same last-entry-at-or-before search.
+- [Stock price at time t] **Trades for a stock arrive in time order. Answer queries for "the price at time t".** Each trade is a (time, price) entry in a sorted list, and the price at t is the last trade at or before t.
+- [Snapshot array] **An array supports setting values and taking numbered snapshots. Return the value at an index as of snapshot s.** Each index keeps a list of (snapshot number, value) changes, and the answer is the last change at or before s.
+- [Config value as of a time] **A config store keeps every change with its commit time. Return a setting's value as of a given time.** A per-setting history in time order, with the same last-entry-at-or-before search.
