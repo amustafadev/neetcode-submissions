@@ -275,23 +275,48 @@ def parse_card(path: Path) -> dict:
     return card
 
 
+BENCH = STUDY / "bench" / "results.json"
+MS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*ms\s*[(|]?\s*\|?\s*beats\s*(\d+(?:\.\d+)?)\s*%", re.I)
+MB_RE = re.compile(r"(\d+(?:\.\d+)?)\s*MB\s*[(|]?\s*\|?\s*beats\s*(\d+(?:\.\d+)?)\s*%", re.I)
+
 BOILERPLATE = re.compile(r"^\s*#\s*(Definition for|class (TreeNode|ListNode|Node)\b|def __init__|self\.\w+\s*=|$)")
 
 
-def attempts(problem_dir: Path) -> list:
-    """Every copied submission for a problem, oldest first, with the comments written in it."""
+def attempts(problem_dir: Path, bench: dict) -> list:
+    """Every copied submission for a problem, oldest first, with its comments, the NeetCode runs
+    recorded for it, and its local benchmark (if any).
+
+    NeetCode shows a run's result only after it is submitted, so a run is recorded in the
+    comments of the NEXT submission. A metrics line that is new in submission N therefore
+    describes the submission before it; a line copied unchanged from the previous file is a
+    carried-over comment and is ignored."""
     subs = problem_dir / "submissions"
     if not subs.exists():
         return []
     key = lambda p: (int(re.search(r"submission-(\d+)", p.name).group(1)), p.name)
+    files = sorted(subs.glob("submission-*.py"), key=key)
+    runs_of = {f.name: [] for f in files}
+    prev_lines = set()
+    for i, f in enumerate(files):
+        lines = {l.strip() for l in f.read_text().splitlines() if l.strip().startswith("#")}
+        if i:
+            for line in sorted(lines - prev_lines):
+                ms, mb = MS_RE.search(line), MB_RE.search(line)
+                if ms or mb:
+                    runs_of[files[i - 1].name].append({
+                        "ms": float(ms.group(1)) if ms else None, "msBeats": float(ms.group(2)) if ms else None,
+                        "mb": float(mb.group(1)) if mb else None, "mbBeats": float(mb.group(2)) if mb else None,
+                        "from": f.name})
+        prev_lines = lines
     out = []
-    for f in sorted(subs.glob("submission-*.py"), key=key):
+    for f in files:
         src = f.read_text()
         notes = [re.sub(r"^\s*#\s?", "", l).strip() for l in src.splitlines()
                  if l.strip().startswith("#") and not BOILERPLATE.match(l)]
         n = int(re.search(r"submission-(\d+)", f.name).group(1))
         out.append({"name": f"Submission {n}", "byHand": "-self" in f.name, "file": f.name,
-                    "notes": notes, "code": highlight_py(src.rstrip())})
+                    "notes": notes, "code": highlight_py(src.rstrip()),
+                    "neetcode": runs_of[f.name], "bench": bench.get(f.name)})
     return out
 
 
@@ -314,6 +339,7 @@ def main():
     order = {p: (s, i) for s, problems in groups.items() for i, p in enumerate(problems)}
     paths = sorted(STUDY.glob("[0-9]* */*/card.md"), key=lambda p: order.get(p.parent.name, ("~", 0)))
 
+    bench_all = json.loads(BENCH.read_text()) if BENCH.exists() else {"problems": {}}
     decks, sections = {}, {}
     for path in paths:
         card = parse_card(path)
@@ -336,7 +362,8 @@ def main():
             "diagram": card["Diagram"], "caption": card["Caption"], "fit": card["Fit"],
             "recognise": card["Recognise"], "solution": card["Solution"], "code": card["Code"],
             "traps": card["Traps"], "complexity": card["Complexity"], "performance": card["Performance"],
-            "attempts": attempts(path.parent), "looks": looks,
+            "attempts": attempts(path.parent, bench_all["problems"].get(card["Slug"], {}).get("submissions", {})),
+            "benchBatch": bench_all["problems"].get(card["Slug"], {}).get("batch"), "looks": looks,
         })
 
     for sec in sections.values():
@@ -352,7 +379,8 @@ def main():
     package.media_files = [str(p) for p in sorted(FONTS.glob("_*.woff2"))]
     package.write_to_file(OUT_APKG)
 
-    data = json.dumps({"sections": list(sections.values())}, ensure_ascii=False).replace("</", "<\\/")
+    meta = {k: bench_all.get(k) for k in ("machine", "method", "generated")}
+    data = json.dumps({"sections": list(sections.values()), "bench": meta}, ensure_ascii=False).replace("</", "<\\/")
     OUT_PREVIEW.write_text(SHELL.format(
         font_css=FONT_CSS.replace("FONTDIR", "fonts/"), token_css=TOKEN_CSS,
         app_css=(APP / "app.css").read_text(), data=data, app_js=(APP / "app.js").read_text()))

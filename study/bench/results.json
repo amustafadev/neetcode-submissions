@@ -1,0 +1,230 @@
+{
+ "problems": {
+  "binary-search": {
+   "batch": 200,
+   "submissions": {
+    "submission-5.py": {
+     "min": 0.504,
+     "median": 0.515,
+     "mean": 0.525,
+     "max": 0.622,
+     "peak_kb": 3.2,
+     "correct": true,
+     "prints": false
+    },
+    "submission-6.py": {
+     "min": 0.507,
+     "median": 0.513,
+     "mean": 0.522,
+     "max": 0.643,
+     "peak_kb": 3.2,
+     "correct": true,
+     "prints": false
+    }
+   }
+  },
+  "search-2d-matrix": {
+   "batch": 200,
+   "submissions": {
+    "submission-0.py": {
+     "min": 3.455,
+     "median": 3.598,
+     "mean": 3.628,
+     "max": 4.437,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    }
+   }
+  },
+  "eating-bananas": {
+   "batch": 5,
+   "submissions": {
+    "submission-4.py": {
+     "min": 4920.167,
+     "median": 4990.442,
+     "mean": 5002.926,
+     "max": 5318.592,
+     "peak_kb": 1.3,
+     "correct": true,
+     "prints": true
+    },
+    "submission-5.py": {
+     "min": 4927.3,
+     "median": 5001.254,
+     "mean": 5020.202,
+     "max": 5331.433,
+     "peak_kb": 1.0,
+     "correct": true,
+     "prints": false
+    }
+   }
+  },
+  "find-minimum-in-rotated-sorted-array": {
+   "batch": 200,
+   "submissions": {
+    "submission-0.py": {
+     "min": 2.494,
+     "median": 2.588,
+     "mean": 2.598,
+     "max": 2.764,
+     "peak_kb": 13.4,
+     "correct": true,
+     "prints": false
+    },
+    "submission-1.py": {
+     "min": 0.506,
+     "median": 0.524,
+     "mean": 0.535,
+     "max": 0.757,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    },
+    "submission-2.py": {
+     "min": 0.502,
+     "median": 0.523,
+     "mean": 0.545,
+     "max": 0.776,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    },
+    "submission-3.py": {
+     "min": 0.462,
+     "median": 0.474,
+     "mean": 0.479,
+     "max": 0.592,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    }
+   }
+  },
+  "find-target-in-rotated-sorted-array": {
+   "batch": 200,
+   "submissions": {
+    "submission-1.py": {
+     "min": 2.538,
+     "median": 2.584,
+     "mean": 2.599,
+     "max": 2.751,
+     "peak_kb": 5.3,
+     "correct": true,
+     "prints": false
+    },
+    "submission-2.py": {
+     "min": 2.54,
+     "median": 2.574,
+     "mean": 2.588,
+     "max": 2.828,
+     "peak_kb": 5.3,
+     "correct": true,
+     "prints": false
+    },
+    "submission-3.py": {
+     "min": 0.913,
+     "median": 0.939,
+     "mean": 0.946,
+     "max": 1.086,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    },
+    "submission-4.py": {
+     "min": 0.914,
+     "median": 0.937,
+     "mean": 0.95,
+     "max": 1.15,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    },
+    "submission-5.py": {
+     "min": 0.917,
+     "median": 0.939,
+     "mean": 0.948,
+     "max": 1.075,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    },
+    "submission-6.py": {
+     "min": 0.915,
+     "median": 0.935,
+     "mean": 0.942,
+     "max": 1.066,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    },
+    "submission-7.py": {
+     "min": 0.913,
+     "median": 0.933,
+     "mean": 0.94,
+     "max": 1.074,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    },
+    "submission-8.py": {
+     "min": 0.862,
+     "median": 0.882,
+     "mean": 0.89,
+     "max": 1.025,
+     "peak_kb": 1.6,
+     "correct": true,
+     "prints": false
+    }
+   }
+  },
+  "time-based-key-value-store": {
+   "batch": 11000,
+   "submissions": {
+    "submission-1.py": {
+     "min": 3.345,
+     "median": 3.406,
+     "mean": 3.412,
+     "max": 3.557,
+     "peak_kb": 591.8,
+     "correct": true,
+     "prints": false,
+     "samples": 100
+    },
+    "submission-3.py": {
+     "min": 0.095,
+     "median": 0.096,
+     "mean": 0.096,
+     "max": 0.101,
+     "peak_kb": 591.8,
+     "correct": true,
+     "prints": false,
+     "samples": 100
+    },
+    "submission-4.py": {
+     "min": 0.091,
+     "median": 0.092,
+     "mean": 0.093,
+     "max": 0.099,
+     "peak_kb": 591.8,
+     "correct": true,
+     "prints": false,
+     "samples": 100
+    }
+   }
+  }
+ },
+ "machine": {
+  "python": "3.14.6",
+  "os": "macOS-26.6.2",
+  "cpu": "Apple M5 Pro",
+  "power": "battery"
+ },
+ "method": {
+  "samples": 100,
+  "warmup": 5,
+  "unit": "microseconds per call",
+  "memory": "peak bytes allocated by the solution (tracemalloc), input excluded"
+ },
+ "generated": "2026-12-30 22:42"
+}

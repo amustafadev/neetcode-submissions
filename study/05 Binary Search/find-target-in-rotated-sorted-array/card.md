@@ -71,7 +71,7 @@ O(log n) time: two binary searches, each O(log n). O(1) extra space.
 
 ## Performance
 
-No NeetCode metrics recorded. Local benchmark: not run yet.
+Sorting first (submissions 1 and 2) costs about 2.6 µs per search on 1,000 numbers. Searching the correct half (submissions 3 to 8) costs about 0.9 µs: almost 3 times faster. Submission 8 is about 6% faster than 3 to 7, too small to matter. One more cost of sorting first: `nums.sort()` sorts the caller's array in place, so submissions 1 and 2 change the input they were given.
 
 ## Look-alikes
 

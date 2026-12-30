@@ -189,10 +189,38 @@
     const v = read ? readSub : S.sub;
     return v === null || v === undefined ? c.attempts.length - 1 : v;
   }
+  const fmtTime = us => us >= 1000 ? `${(us / 1000).toFixed(us >= 10000 ? 0 : 1)} ms` : us >= 10 ? `${us.toFixed(0)} µs` : us >= 1 ? `${us.toFixed(1)} µs` : `${us.toFixed(2)} µs`;
+  const fmtMem = kb => kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb.toFixed(kb >= 100 ? 0 : 1)} KB`;
+  function perfChart(c, sel) {
+    const rows = c.attempts.map((a, i) => [a, i]).filter(([a]) => a.bench);
+    if (!rows.length) return '';
+    const ok = rows.filter(([a]) => a.bench.correct);
+    const best = Math.min(...(ok.length ? ok : rows).map(([a]) => a.bench.median));
+    const top = Math.max(...rows.map(([a]) => a.bench.max));
+    const m = (DATA.bench && DATA.bench.machine) || {}, n = (DATA.bench && DATA.bench.method && DATA.bench.method.samples) || 100;
+    const label = b => {
+      if (!b.correct) return '<em class="bad">wrong answer</em>';
+      if (rows.length < 2) return '';
+      const r = b.median / best;
+      return r === 1 ? '<em class="best">fastest</em>' : r < 1.15 ? '<em>about the same</em>' : `<em>${r < 10 ? r.toFixed(1) : Math.round(r)}× slower</em>`;
+    };
+    return `<div class="perf"><div class="perf-h"><h3>Speed on this machine</h3><span>median time per call · lower is faster</span></div>
+      ${rows.reverse().map(([a, i]) => {
+        const b = a.bench, lo = 100 * b.min / top, hi = 100 * b.max / top;
+        return `<button class="prow${i === sel ? ' on' : ''}" data-sub="${i}" title="fastest ${fmtTime(b.min)}, median ${fmtTime(b.median)}, slowest ${fmtTime(b.max)} over ${b.samples || n} runs">
+          <span class="pl">${esc(a.name)}</span>
+          <span class="ptrack" aria-hidden="true"><span class="pbar" style="width:${Math.max(1.5, 100 * b.median / top)}%"></span><span class="prange" style="left:${lo}%;width:${Math.max(.6, hi - lo)}%"></span></span>
+          <span class="pv"><b>${fmtTime(b.median)}</b>${label(b)}</span><span class="pm">${fmtMem(b.peak_kb)}</span></button>`;
+      }).join('')}
+      <p class="perf-note">${n} timed runs each, on ${esc(m.cpu || 'this machine')} with Python ${esc(m.python || '')}${m.power === 'battery' ? ', on battery' : ''}. Inputs at the largest size the problem allows${c.benchBatch ? `, ${c.benchBatch.toLocaleString()} calls per run` : ''}. Memory is what the solution itself allocates. The thin line spans fastest to slowest run.</p></div>`;
+  }
   function subsView(c, read) {
     const atts = c.attempts, i = subIndex(c, read), a = atts[i];
+    const chart = perfChart(c, i); // its rows select a submission, so the buttons are only for problems without one
     return `<h3>Your submissions</h3><p class="lede" style="font-size:15px;margin-bottom:16px">Exactly what you submitted to NeetCode, newest first, with the comments you wrote in each.</p>
-      <div class="subchips" role="group" aria-label="Choose a submission">${atts.map((x, j) => [x, j]).reverse().map(([x, j]) => `<button class="chip${j === i ? ' on' : ''}" data-sub="${j}" aria-pressed="${j === i}">${esc(x.name)}</button>`).join('')}</div>
+      ${chart}
+      <div class="subchips" role="group" aria-label="Choose a submission" ${chart ? 'hidden' : ''}>${atts.map((x, j) => [x, j]).reverse().map(([x, j]) => `<button class="chip${j === i ? ' on' : ''}" data-sub="${j}" aria-pressed="${j === i}">${esc(x.name)}</button>`).join('')}</div>
+      ${a.neetcode && a.neetcode.length ? `<div class="ncruns"><b>NeetCode runs you recorded for ${esc(a.name)}</b>${a.neetcode.map(r => `<span>${r.ms != null ? `${r.ms} ms, beats ${r.msBeats}%` : ''}${r.ms != null && r.mb != null ? ' · ' : ''}${r.mb != null ? `${r.mb} MB, beats ${r.mbBeats}%` : ''}</span>`).join('')}<small>Noted in the next submission's comments</small></div>` : ''}
       ${a.notes.length ? `<div class="subnotes">${a.notes.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
       <div class="code"><pre><code>${a.code}</code></pre></div>`;
   }

@@ -58,7 +58,7 @@ O(n log m) time, where n is the number of piles and m is the largest pile: about
 
 ## Performance
 
-No NeetCode metrics recorded. Local benchmark: not run yet.
+Submissions 4 and 5 are the same algorithm and run the same: about 5 ms per call on 10,000 piles. Each call makes about 30 guesses (log2 of the largest pile, 10^9) and adds up all 10,000 piles for each one, which is why it is slower than the other cards' searches. Submission 4 still prints a debug line on every guess. At about 30 lines per call that costs nothing measurable here, but it is debug output to remove before submitting.
 
 ## Look-alikes
 
