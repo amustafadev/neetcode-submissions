@@ -183,6 +183,24 @@ code{font:500 .86em var(--mono);background:var(--chip);padding:1px 5px;border-ra
 .chip{border:1px solid var(--line2);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;color:var(--ink2)}
 .chip:hover{border-color:var(--ink2)}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.perfblock{margin:0 0 36px}
+.pane .perfblock .eyebrow{margin:0 0 6px}
+.pane .finding{font:400 34px/1.12 var(--serif);letter-spacing:-.01em;color:var(--ink);margin:0 0 18px;max-width:none}
+.warnline{display:flex;align-items:center;gap:8px;color:var(--bad);font-weight:600}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 16px}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.fig b{display:block;font:400 38px/1 var(--serif);color:var(--accent-ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.fig span{display:block;margin-top:8px;font-size:13px;line-height:1.4;color:var(--muted)}
+.why{border-left:3px solid var(--accent);padding:2px 0 2px 16px;margin-top:4px}
+.pane .why h3{margin:0 0 6px;font-size:15px}
+.pane .why p{max-width:72ch}
+.subsel{border-top:1px solid var(--line);padding-top:28px}
+.subsel-h{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px}
+.pane .subsel-h h2{font:400 30px/1.1 var(--serif);margin:0}
+.subsel-h span{font-size:13px;color:var(--muted)}
+.notes-code{background:var(--warn-tint);border-radius:12px;margin:0 0 14px;overflow:hidden}
+.nc-h{display:flex;align-items:center;gap:8px;padding:10px 16px 0;font-size:13px;font-weight:600;color:var(--warn)}
+.notes-code pre{margin:0;padding:8px 16px 14px;font:14px/1.7 var(--mono);color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
 .perf{border:1px solid var(--line);border-radius:14px;padding:14px 12px 10px;margin:0 0 18px;background:var(--sunk)}
 .perf-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 6px 8px}
 .pane .perf-h h3{margin:0;font-size:15px}
@@ -202,7 +220,9 @@ code{font:500 .86em var(--mono);background:var(--chip);padding:1px 5px;border-ra
 .pv em.bad{color:var(--bad);font-weight:600}
 .pm{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .pane .perf-note{font-size:12px;color:var(--muted);margin:8px 6px 2px;max-width:none}
-.ncruns{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;margin:0 0 14px;font-size:14px;color:var(--ink2)}
+.ncruns{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border:1px solid var(--line);border-radius:12px;margin:0 0 14px;font-size:14px;color:var(--ink2);background:var(--surface)}
+.ncruns .ic{color:var(--accent);margin-top:2px}
+.ncruns div{display:flex;flex-wrap:wrap;gap:2px 14px}
 .ncruns b{color:var(--ink);width:100%}
 .ncruns small{color:var(--muted);font-size:12px}
 .subnotes{padding:12px 14px;background:var(--warn-tint);border-radius:10px;margin:0 0 16px;color:var(--ink2);font-size:14px}
@@ -243,7 +263,10 @@ figcaption{font-size:14px;color:var(--muted);margin:10px 6px 0;line-height:1.5}
 .pane ul,.pane ol{color:var(--ink2);padding-left:22px}
 .nextlayer{margin-top:18px}
 .code{position:relative;margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:12px;overflow:auto}
-.code pre{margin:0;padding:16px 18px;font:13.5px/1.75 var(--mono);color:var(--ink)}
+.code pre{margin:0;padding:16px 18px;font:14px/1.7 var(--mono);color:var(--ink)}
+.code.numbered{display:grid;grid-template-columns:auto minmax(0,1fr)}
+.code .gutter{padding:16px 12px 16px 14px;text-align:right;color:var(--faint);border-right:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.code.numbered pre:not(.gutter){overflow-x:auto}
 .code pre code{background:none;padding:0;font-size:inherit}
 .copy{position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:var(--surface);font-size:13px;font-weight:600;color:var(--ink2)}
 .pane .code+h3,.pane .code+p{margin-top:24px}
@@ -327,6 +350,9 @@ dialog::backdrop{background:#1b1f2440}
   .split.drill .left{padding-bottom:12px}
   .tab .n{display:none}
   .prow{grid-template-columns:92px minmax(0,1fr) 96px;gap:8px}
+  .pane .finding{font-size:26px}
+  .fig b{font-size:30px}
+  .code .gutter{padding-left:10px;padding-right:8px}
   .pm{display:none}
   .pv em{display:block;margin:0}
   .perf-h span{display:none}

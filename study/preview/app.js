@@ -214,15 +214,39 @@
       }).join('')}
       <p class="perf-note">${n} timed runs each, on ${esc(m.cpu || 'this machine')} with Python ${esc(m.python || '')}${m.power === 'battery' ? ', on battery' : ''}. Inputs at the largest size the problem allows${c.benchBatch ? `, ${c.benchBatch.toLocaleString()} calls per run` : ''}. Memory is what the solution itself allocates. The thin line spans fastest to slowest run.</p></div>`;
   }
+  function perfBlock(c, sel) {
+    const rows = c.attempts.filter(a => a.bench);
+    const ok = rows.filter(a => a.bench.correct);
+    if (!rows.length) return c.performance ? `<section class="perfblock"><p class="eyebrow">Performance</p><div class="why">${c.performance}</div></section>` : '';
+    const fast = ok.reduce((m, a) => (!m || a.bench.median < m.bench.median ? a : m), null) || rows[0];
+    const slow = ok.reduce((m, a) => (!m || a.bench.median > m.bench.median ? a : m), null) || rows[0];
+    const ratio = slow.bench.median / fast.bench.median;
+    const x = r => (r < 10 ? r.toFixed(1) : Math.round(r)) + '×';
+    const finding = rows.length === 1 ? `${esc(fast.name)} runs in ${fmtTime(fast.bench.median)} per call.`
+      : ratio < 1.15 ? `${rows.length === 2 ? 'Both' : `All ${rows.length}`} submissions run at the same speed.`
+      : `${esc(fast.name)} is ${x(ratio)} faster than ${esc(slow.name)}.`;
+    const wrong = rows.filter(a => !a.bench.correct);
+    const figs = [
+      [fmtTime(fast.bench.median), rows.length > 1 ? `per call, ${esc(fast.name)} (fastest)` : 'per call'],
+      rows.length > 1 ? (ratio < 1.15 ? ['Same', `speed for ${rows.length === 2 ? 'both' : `all ${rows.length}`} submissions, within 15%`] : [x(ratio), `slower: ${esc(slow.name)}, ${fmtTime(slow.bench.median).replace(' ', '\u00a0')} per call`]) : null,
+      [fmtMem(fast.bench.peak_kb), 'memory the fastest version allocates'],
+    ].filter(Boolean);
+    return `<section class="perfblock"><p class="eyebrow">Performance</p><h2 class="finding">${finding}</h2>
+      ${wrong.length ? `<p class="warnline">${icon('alert', 16)} ${wrong.map(a => esc(a.name)).join(', ')} returned different answers from the others.</p>` : ''}
+      <div class="figs">${figs.map(([v, l]) => `<div class="fig"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+      ${perfChart(c, sel)}
+      ${c.performance ? `<div class="why"><h3>Why</h3>${c.performance}</div>` : ''}</section>`;
+  }
   function subsView(c, read) {
     const atts = c.attempts, i = subIndex(c, read), a = atts[i];
-    const chart = perfChart(c, i); // its rows select a submission, so the buttons are only for problems without one
-    return `<h3>Your submissions</h3><p class="lede" style="font-size:15px;margin-bottom:16px">Exactly what you submitted to NeetCode, newest first, with the comments you wrote in each.</p>
-      ${chart}
-      <div class="subchips" role="group" aria-label="Choose a submission" ${chart ? 'hidden' : ''}>${atts.map((x, j) => [x, j]).reverse().map(([x, j]) => `<button class="chip${j === i ? ' on' : ''}" data-sub="${j}" aria-pressed="${j === i}">${esc(x.name)}</button>`).join('')}</div>
-      ${a.neetcode && a.neetcode.length ? `<div class="ncruns"><b>NeetCode runs you recorded for ${esc(a.name)}</b>${a.neetcode.map(r => `<span>${r.ms != null ? `${r.ms} ms, beats ${r.msBeats}%` : ''}${r.ms != null && r.mb != null ? ' · ' : ''}${r.mb != null ? `${r.mb} MB, beats ${r.mbBeats}%` : ''}</span>`).join('')}<small>Noted in the next submission's comments</small></div>` : ''}
-      ${a.notes.length ? `<div class="subnotes">${a.notes.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
-      <div class="code"><pre><code>${a.code}</code></pre></div>`;
+    const hasChart = atts.some(x => x.bench); // chart rows select a submission, so the buttons are only for problems without one
+    const runs = a.neetcode && a.neetcode.length ? `<div class="ncruns">${icon('target', 16)}<div><b>NeetCode runs you recorded</b>${a.neetcode.map(r => `<span>${r.ms != null ? `${r.ms} ms, beats ${r.msBeats}%` : ''}${r.ms != null && r.mb != null ? ' · ' : ''}${r.mb != null ? `${r.mb} MB, beats ${r.mbBeats}%` : ''}</span>`).join('')}<small>Noted in the next submission's comments</small></div></div>` : '';
+    return `${perfBlock(c, i)}
+      <section class="subsel"><div class="subsel-h"><h2>${esc(a.name)}</h2><span>${a.byHand ? 'added by hand · ' : ''}exactly as submitted to NeetCode</span></div>
+      <div class="subchips" role="group" aria-label="Choose a submission" ${hasChart ? 'hidden' : ''}>${atts.map((x, j) => [x, j]).reverse().map(([x, j]) => `<button class="chip${j === i ? ' on' : ''}" data-sub="${j}" aria-pressed="${j === i}">${esc(x.name)}</button>`).join('')}</div>
+      ${runs}
+      ${a.notes.length ? `<div class="notes-code"><div class="nc-h">${icon('pen', 14)} Your comments in this submission</div><pre>${a.notes.map(esc).join('\n')}</pre></div>` : ''}
+      <div class="code"><pre><code>${a.code}</code></pre></div></section>`;
   }
   function layer(c, i) {
     if (i === 0) return `<p class="answer-name">${esc(c.pattern)}</p><p class="lede">${c.generic}</p>
@@ -230,7 +254,7 @@
       ${c.fit ? `<h3>Why it fits</h3>${c.fit}` : ''}${c.recognise ? `<h3>Spot it next time</h3>${c.recognise}` : ''}`;
     if (i === 1) return `<h3>The plan</h3>${c.solution}${c.complexity ? `<h3>Complexity</h3>${c.complexity}` : ''}`;
     if (i === 2) return c.code;
-    return `<div class="traps">${c.traps}</div>${c.performance ? `<h3>Performance</h3>${c.performance}` : ''}`;
+    return `<div class="traps">${c.traps}</div>`;
   }
 
   function rightProblem(c, read) {
@@ -371,9 +395,15 @@
     const ta = document.getElementById('approach');
     if (ta) { ta.value = notes[cur().id] || ''; ta.oninput = () => { notes[cur().id] = ta.value; save(K.notes, notes); }; }
     for (const box of app.querySelectorAll('.pane .code')) {
+      const pre = box.querySelector('pre');
+      const lines = pre.textContent.replace(/\n$/, '').split('\n').length;
+      const gutter = document.createElement('pre');
+      gutter.className = 'gutter'; gutter.setAttribute('aria-hidden', 'true');
+      gutter.textContent = Array.from({ length: lines }, (_, k) => k + 1).join('\n');
+      box.classList.add('numbered'); box.insertBefore(gutter, pre);
       const b = document.createElement('button');
       b.className = 'copy'; b.innerHTML = `${icon('copy', 14)} Copy`;
-      b.onclick = async () => { try { await navigator.clipboard.writeText(box.querySelector('pre').textContent); b.innerHTML = `${icon('check', 14)} Copied`; } catch { b.textContent = 'Select to copy'; } };
+      b.onclick = async () => { try { await navigator.clipboard.writeText(pre.textContent); b.innerHTML = `${icon('check', 14)} Copied`; } catch { b.textContent = 'Select to copy'; } };
       box.prepend(b);
     }
     if (scrollTop) { window.scrollTo(0, 0); app.querySelector('.left')?.scrollTo(0, 0); }

@@ -279,7 +279,7 @@ BENCH = STUDY / "bench" / "results.json"
 MS_RE = re.compile(r"(\d+(?:\.\d+)?)\s*ms\s*[(|]?\s*\|?\s*beats\s*(\d+(?:\.\d+)?)\s*%", re.I)
 MB_RE = re.compile(r"(\d+(?:\.\d+)?)\s*MB\s*[(|]?\s*\|?\s*beats\s*(\d+(?:\.\d+)?)\s*%", re.I)
 
-BOILERPLATE = re.compile(r"^\s*#\s*(Definition for|class (TreeNode|ListNode|Node)\b|def __init__|self\.\w+\s*=|$)")
+BOILERPLATE = re.compile(r"^\s*#\s*(Definition for|class (TreeNode|ListNode|Node)\b|def __init__|self\.\w+\s*=)")
 
 
 def attempts(problem_dir: Path, bench: dict) -> list:
@@ -311,8 +311,15 @@ def attempts(problem_dir: Path, bench: dict) -> list:
     out = []
     for f in files:
         src = f.read_text()
-        notes = [re.sub(r"^\s*#\s?", "", l).strip() for l in src.splitlines()
+        # Comment text as written: keep inner indentation and blank comment lines, which give
+        # longer notes their structure; drop leading/trailing blanks and repeated blank lines.
+        notes = [re.sub(r"^\s*#\s?", "", l).rstrip() for l in src.splitlines()
                  if l.strip().startswith("#") and not BOILERPLATE.match(l)]
+        notes = [l for i, l in enumerate(notes) if l or (i and notes[i - 1])]
+        while notes and not notes[0]:
+            notes.pop(0)
+        while notes and not notes[-1]:
+            notes.pop()
         n = int(re.search(r"submission-(\d+)", f.name).group(1))
         out.append({"name": f"Submission {n}", "byHand": "-self" in f.name, "file": f.name,
                     "notes": notes, "code": highlight_py(src.rstrip()),
